@@ -1,0 +1,16 @@
+{
+  "$schema": "https://charm.land/crush.json",
+  "mcp": {
+    "moonphase": {
+      "type": "stdio",
+      "command": "moonphase-mcp-server",
+      "args": [],
+      "env": {}
+    }
+  },
+  "permissions": {
+    "allowed_tools": [
+      "moonphase"
+    ]
+  }
+}
