@@ -10,15 +10,15 @@ import (
 )
 
 type MCPRequest struct {
-	Method string      `json:"method"`
-	Params any `json:"params,omitempty"`
-	ID     any `json:"id,omitempty"`
+	Method string `json:"method"`
+	Params any    `json:"params,omitempty"`
+	ID     any    `json:"id,omitempty"`
 }
 
 type MCPResponse struct {
-	Result any `json:"result,omitempty"`
-	Error  *MCPError   `json:"error,omitempty"`
-	ID     any `json:"id,omitempty"`
+	Result any       `json:"result,omitempty"`
+	Error  *MCPError `json:"error,omitempty"`
+	ID     any       `json:"id,omitempty"`
 }
 
 type MCPError struct {
@@ -36,8 +36,8 @@ type MoonPhaseResult struct {
 }
 
 type ToolDefinition struct {
-	Name        string                 `json:"name"`
-	Description string                 `json:"description"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
 }
 
@@ -118,7 +118,7 @@ func handleListTools() ListToolsResult {
 	return ListToolsResult{
 		Tools: []ToolDefinition{
 			{
-				Name:        "moon_phase",
+				Name:        "moonphase",
 				Description: "Calculate the phase of the moon for a given date and time, or current time if not specified. Returns moon age in days and illumination percentage.",
 				InputSchema: map[string]any{
 					"type": "object",
@@ -141,7 +141,7 @@ func processRequest(req MCPRequest) MCPResponse {
 	case "tools/list":
 		result := handleListTools()
 		return MCPResponse{Result: result, ID: req.ID}
-	
+
 	case "tools/call":
 		// Extract tool name and arguments from params
 		if req.Params == nil {
@@ -150,7 +150,7 @@ func processRequest(req MCPRequest) MCPResponse {
 				ID:    req.ID,
 			}
 		}
-		
+
 		paramMap, ok := req.Params.(map[string]any)
 		if !ok {
 			return MCPResponse{
@@ -158,7 +158,7 @@ func processRequest(req MCPRequest) MCPResponse {
 				ID:    req.ID,
 			}
 		}
-		
+
 		toolName, ok := paramMap["name"].(string)
 		if !ok {
 			return MCPResponse{
@@ -166,8 +166,8 @@ func processRequest(req MCPRequest) MCPResponse {
 				ID:    req.ID,
 			}
 		}
-		
-		if toolName == "moon_phase" {
+
+		if toolName == "moonphase" {
 			arguments := paramMap["arguments"]
 			result, err := handleMoonPhase(arguments)
 			if err != nil {
@@ -178,13 +178,13 @@ func processRequest(req MCPRequest) MCPResponse {
 			}
 			return MCPResponse{Result: result, ID: req.ID}
 		}
-		
+
 		return MCPResponse{
 			Error: &MCPError{Code: -32601, Message: "Unknown tool: " + toolName},
 			ID:    req.ID,
 		}
-	
-	case "moon_phase":
+
+	case "moonphase":
 		result, err := handleMoonPhase(req.Params)
 		if err != nil {
 			return MCPResponse{
