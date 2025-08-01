@@ -1,12 +1,12 @@
 # CRUSH.md - Project Configuration
 
 ## Build/Lint/Test Commands
-- **Build**: `go build` or `go build ./...`
+- **Build**: Don't build a binary. Run or test instead.
 - **Run**: `go run main.go` or `go run .`
 - **Lint**: `golangci-lint run` or `go vet ./...`
 - **Test**: `go test ./...` or `go test -v ./...`
 - **Single test**: `go test -run TestName` or `go test -v ./pkg -run TestName`
-- **Type check**: `go build` (Go has built-in type checking)
+- **Type check**: (Go has built-in type checking)
 - **Format**: `go fmt ./...` or `gofmt -w .`
 - **Tidy**: `go mod tidy`
 
