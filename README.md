@@ -7,7 +7,7 @@ A simple Model Context Protocol (MCP) server that calculates moon phases based o
 - Calculates moon phase for any given date/time
 - Uses current date/time if none provided
 - Communicates via stdio using JSON-RPC 2.0
-- Returns phase name and illumination percentage
+- Returns illumination percentage (0.0 to 1.0)
 
 ## Usage
 
@@ -44,9 +44,7 @@ The server accepts JSON-RPC 2.0 requests via stdin and responds via stdout.
   "jsonrpc": "2.0",
   "id": 1,
   "result": {
-    "phase": "Waning Crescent",
-    "illumination": 0.23,
-    "datetime": "2024-01-01T12:00:00Z"
+    "illumination": 0.23
   }
 }
 ```
@@ -57,9 +55,9 @@ The server accepts JSON-RPC 2.0 requests via stdin and responds via stdout.
 go test -v
 ```
 
-## Moon Phases
+## Illumination Values
 
-- **New Moon**: 0% illumination
-- **Waxing Crescent**: 0-50% illumination, increasing
-- **Full Moon**: ~50% illumination
-- **Waning Crescent**: 50-0% illumination, decreasing
+- **0.0**: New Moon (no illumination)
+- **0.5**: Full Moon (maximum illumination)
+- **Values between 0-0.5**: Waxing phases
+- **Values between 0.5-1.0**: Waning phases

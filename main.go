@@ -34,13 +34,11 @@ type MoonPhaseParams struct {
 }
 
 type MoonPhaseResult struct {
-	Phase        string  `json:"phase"`
 	Illumination float64 `json:"illumination"`
-	DateTime     string  `json:"datetime"`
 }
 
 // Moon phase calculation
-func calculateMoonPhase(t time.Time) (string, float64) {
+func calculateMoonPhase(t time.Time) float64 {
 	// Julian day calculation
 	year := t.Year()
 	month := int(t.Month())
@@ -66,21 +64,7 @@ func calculateMoonPhase(t time.Time) (string, float64) {
 	// Calculate illumination (0 = new moon, 0.5 = full moon)
 	illumination := (1 - math.Cos(2*math.Pi*fraction)) / 2
 
-	// Determine phase name
-	var phase string
-	if fraction < 0.125 {
-		phase = "New Moon"
-	} else if fraction < 0.375 {
-		phase = "Waxing Crescent"
-	} else if fraction < 0.625 {
-		phase = "Full Moon"
-	} else if fraction < 0.875 {
-		phase = "Waning Crescent"
-	} else {
-		phase = "New Moon"
-	}
-
-	return phase, illumination
+	return illumination
 }
 
 func handleMoonPhase(params interface{}) (interface{}, error) {
@@ -110,12 +94,10 @@ func handleMoonPhase(params interface{}) (interface{}, error) {
 		targetTime = time.Now()
 	}
 
-	phase, illumination := calculateMoonPhase(targetTime)
+	illumination := calculateMoonPhase(targetTime)
 
 	return MoonPhaseResult{
-		Phase:        phase,
 		Illumination: illumination,
-		DateTime:     targetTime.Format(time.RFC3339),
 	}, nil
 }
 

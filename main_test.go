@@ -8,11 +8,7 @@ import (
 func TestCalculateMoonPhase(t *testing.T) {
 	// Test with a known date
 	testTime := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
-	phase, illumination := calculateMoonPhase(testTime)
-
-	if phase == "" {
-		t.Error("Phase should not be empty")
-	}
+	illumination := calculateMoonPhase(testTime)
 
 	if illumination < 0 || illumination > 1 {
 		t.Errorf("Illumination should be between 0 and 1, got %f", illumination)
@@ -31,8 +27,8 @@ func TestHandleMoonPhase(t *testing.T) {
 		t.Error("Expected MoonPhaseResult")
 	}
 
-	if moonResult.Phase == "" {
-		t.Error("Phase should not be empty")
+	if moonResult.Illumination < 0 || moonResult.Illumination > 1 {
+		t.Errorf("Illumination should be between 0 and 1, got %f", moonResult.Illumination)
 	}
 
 	// Test with specific datetime
@@ -50,8 +46,8 @@ func TestHandleMoonPhase(t *testing.T) {
 		t.Error("Expected MoonPhaseResult")
 	}
 
-	if moonResult.DateTime != "2024-01-01T12:00:00Z" {
-		t.Errorf("Expected datetime to be preserved, got %s", moonResult.DateTime)
+	if moonResult.Illumination < 0 || moonResult.Illumination > 1 {
+		t.Errorf("Illumination should be between 0 and 1, got %f", moonResult.Illumination)
 	}
 }
 
