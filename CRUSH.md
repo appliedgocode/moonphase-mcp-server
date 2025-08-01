@@ -19,3 +19,4 @@
 - **Functions**: Keep functions focused, prefer composition over inheritance.
 - **Comments**: Use godoc format. Comment all exported functions, types, and packages.
 - **Testing**: Use table-driven tests, `_test.go` suffix, descriptive test names with `Test` prefix.
+- **Go Features**: Use `any` instead of `interface{}`
