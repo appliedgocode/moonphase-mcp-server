@@ -1,3 +1,3 @@
-module github.com/christophberger/crush-sonnet4
+module github.com/christophberger/moonphase-mcp-server
 
 go 1.24.5
