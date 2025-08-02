@@ -1,0 +1,12 @@
+{
+  "$schema": "https://charm.land/crush.json",
+  "mcp": {
+    "github": {
+      "type": "http",
+      "url": "https://example.com/mcp/",
+      "headers": {
+        "Authorization": "$(echo Bearer $EXAMPLE_MCP_TOKEN)"
+      }
+    }
+  }
+}
