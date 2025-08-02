@@ -80,9 +80,9 @@ func TestProcessRequest(t *testing.T) {
 		hasError bool
 	}{
 		{
-			name: "valid moon_phase request",
+			name: "valid moonphase request",
 			request: MCPRequest{
-				Method: "moon_phase",
+				Method: "moonphase",
 				ID:     1,
 			},
 			hasError: false,
@@ -104,11 +104,11 @@ func TestProcessRequest(t *testing.T) {
 			hasError: false,
 		},
 		{
-			name: "tools/call with moon_phase",
+			name: "tools/call with moonphase",
 			request: MCPRequest{
 				Method: "tools/call",
 				Params: map[string]any{
-					"name":      "moon_phase",
+					"name":      "moonphase",
 					"arguments": map[string]any{},
 				},
 				ID: 4,
@@ -138,20 +138,20 @@ func TestProcessRequest(t *testing.T) {
 
 func TestHandleListTools(t *testing.T) {
 	result := handleListTools()
-	
+
 	if len(result.Tools) != 1 {
 		t.Errorf("Expected 1 tool, got %d", len(result.Tools))
 	}
-	
+
 	tool := result.Tools[0]
-	if tool.Name != "moon_phase" {
-		t.Errorf("Expected tool name 'moon_phase', got '%s'", tool.Name)
+	if tool.Name != "moonphase" {
+		t.Errorf("Expected tool name 'moonphase', got '%s'", tool.Name)
 	}
-	
+
 	if tool.Description == "" {
 		t.Error("Tool description should not be empty")
 	}
-	
+
 	if tool.InputSchema == nil {
 		t.Error("Tool input schema should not be nil")
 	}
