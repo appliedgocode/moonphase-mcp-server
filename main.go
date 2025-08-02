@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 )
 
@@ -203,26 +205,36 @@ func processRequest(req MCPRequest) MCPResponse {
 }
 
 func main() {
+	// Set up signal handling for graceful shutdown
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
+
 	scanner := bufio.NewScanner(os.Stdin)
 
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line == "" {
-			continue
-		}
-
-		var req MCPRequest
-		if err := json.Unmarshal([]byte(line), &req); err != nil {
-			response := MCPResponse{
-				Error: &MCPError{Code: -32700, Message: "Parse error"},
+	// Run the server loop in a goroutine
+	go func() {
+		for scanner.Scan() {
+			line := scanner.Text()
+			if line == "" {
+				continue
 			}
+
+			var req MCPRequest
+			if err := json.Unmarshal([]byte(line), &req); err != nil {
+				response := MCPResponse{
+					Error: &MCPError{Code: -32700, Message: "Parse error"},
+				}
+				responseBytes, _ := json.Marshal(response)
+				fmt.Println(string(responseBytes))
+				continue
+			}
+
+			response := processRequest(req)
 			responseBytes, _ := json.Marshal(response)
 			fmt.Println(string(responseBytes))
-			continue
 		}
+	}()
 
-		response := processRequest(req)
-		responseBytes, _ := json.Marshal(response)
-		fmt.Println(string(responseBytes))
-	}
+	// Wait for signal
+	<-sigChan
 }
