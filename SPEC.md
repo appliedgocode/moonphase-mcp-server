@@ -23,4 +23,4 @@ Create a simple MCP server in Go.
 2. Write an HTTP server that listens on port 8181. 
 3. Write HTTP handlers that handle the MCP protocol's methods: `tools/list` and `tools/call`. Require an API key as X-Api-Token header.
 4. Write a handler to manage shutdown if the MCP client requests it.
-5. Create a tool definition for the MCP server.
+5. Create a tool definition for the MCP server in ``crush.json`. 
