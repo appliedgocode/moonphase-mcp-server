@@ -11,15 +11,17 @@ import (
 )
 
 type MCPRequest struct {
-	Method string          `json:"method"`
-	Params json.RawMessage `json:"params,omitempty"`
-	ID     interface{}     `json:"id,omitempty"`
+	JsonRPC string          `json:"jsonrpc"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+	ID      any             `json:"id,omitempty"`
 }
 
 type MCPResponse struct {
-	Result interface{} `json:"result,omitempty"`
-	Error  *MCPError   `json:"error,omitempty"`
-	ID     interface{} `json:"id,omitempty"`
+	JsonRPC string    `json:"jsonrpc"`
+	Result  any       `json:"result,omitempty"`
+	Error   *MCPError `json:"error,omitempty"`
+	ID      any       `json:"id,omitempty"`
 }
 
 type MCPError struct {
@@ -45,8 +47,8 @@ type Property struct {
 }
 
 type ToolCallParams struct {
-	Name      string                 `json:"name"`
-	Arguments map[string]interface{} `json:"arguments"`
+	Name      string         `json:"name"`
+	Arguments map[string]any `json:"arguments"`
 }
 
 func calculateMoonPhase(t time.Time) (float64, int) {
@@ -74,14 +76,8 @@ func calculateMoonPhase(t time.Time) (float64, int) {
 	return moonAge, illuminationPercent
 }
 
-func requireAPIKey(next http.HandlerFunc) http.HandlerFunc {
+func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		apiKey := os.Getenv("API_KEY")
-		if apiKey == "" {
-			http.Error(w, "Server configuration error", http.StatusInternalServerError)
-			return
-		}
-
 		providedKey := r.Header.Get("X-Api-Token")
 		if providedKey != apiKey {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -106,7 +102,7 @@ func toolsListHandler(w http.ResponseWriter, r *http.Request) {
 
 	tools := []Tool{
 		{
-			Name:        "moon_phase",
+			Name:        "moonphase",
 			Description: "Calculate the phase of the moon for a given date and time, or current time if not specified",
 			InputSchema: InputSchema{
 				Type: "object",
@@ -121,7 +117,8 @@ func toolsListHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := MCPResponse{
-		Result: map[string]interface{}{
+		JsonRPC: "2.0",
+		Result: map[string]any{
 			"tools": tools,
 		},
 		ID: req.ID,
@@ -146,6 +143,7 @@ func toolsCallHandler(w http.ResponseWriter, r *http.Request) {
 	var params ToolCallParams
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		response := MCPResponse{
+			JsonRPC: "2.0",
 			Error: &MCPError{
 				Code:    -32602,
 				Message: "Invalid params",
@@ -157,8 +155,9 @@ func toolsCallHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if params.Name != "moon_phase" {
+	if params.Name != "moonphase" {
 		response := MCPResponse{
+			JsonRPC: "2.0",
 			Error: &MCPError{
 				Code:    -32601,
 				Message: "Tool not found",
@@ -177,6 +176,7 @@ func toolsCallHandler(w http.ResponseWriter, r *http.Request) {
 		targetTime, err = time.Parse(time.RFC3339, datetimeStr)
 		if err != nil {
 			response := MCPResponse{
+				JsonRPC: "2.0",
 				Error: &MCPError{
 					Code:    -32602,
 					Message: "Invalid datetime format, expected RFC3339",
@@ -194,8 +194,9 @@ func toolsCallHandler(w http.ResponseWriter, r *http.Request) {
 	moonAge, illuminationPercent := calculateMoonPhase(targetTime)
 
 	response := MCPResponse{
-		Result: map[string]interface{}{
-			"content": []map[string]interface{}{
+		JsonRPC: "2.0",
+		Result: map[string]any{
+			"content": []map[string]any{
 				{
 					"type": "text",
 					"text": fmt.Sprintf("Moon age: %.2f days, Illumination: %d%%", moonAge, illuminationPercent),
@@ -223,7 +224,7 @@ func shutdownHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := MCPResponse{
-		Result: map[string]interface{}{
+		Result: map[string]any{
 			"success": true,
 		},
 		ID: req.ID,
@@ -239,15 +240,22 @@ func shutdownHandler(w http.ResponseWriter, r *http.Request) {
 	}()
 }
 
+func notFoundHandler(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Not Found: %s %s\n", r.Method, r.URL)
+	http.NotFound(w, r)
+}
+
 func main() {
-	apiKey := os.Getenv("API_KEY")
+	apiKey := os.Getenv("MOONPHASE_API_KEY")
 	if apiKey == "" {
-		log.Fatal("API_KEY environment variable is required")
+		log.Fatal("MOONPHASE_API_KEY environment variable is required")
 	}
 
-	http.HandleFunc("/tools/list", requireAPIKey(toolsListHandler))
-	http.HandleFunc("/tools/call", requireAPIKey(toolsCallHandler))
-	http.HandleFunc("/shutdown", requireAPIKey(shutdownHandler))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/mcp/tools/list", requireAPIKey(apiKey, toolsListHandler))
+	mux.HandleFunc("/mcp/tools/call", requireAPIKey(apiKey, toolsCallHandler))
+	mux.HandleFunc("/mcp/shutdown", requireAPIKey(apiKey, shutdownHandler))
+	mux.HandleFunc("/", notFoundHandler)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -257,7 +265,7 @@ func main() {
 	log.Printf("MCP server starting on port %s", port)
 	log.Printf("API key authentication enabled")
 
-	if err := http.ListenAndServe(":"+port, nil); err != nil {
+	if err := http.ListenAndServe(":"+port, mux); err != nil {
 		log.Fatal("Server failed to start:", err)
 	}
 }
