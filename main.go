@@ -128,6 +128,8 @@ func mcpHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch req.Method {
+	case "initialize":
+		handleInitialize(w, req)
 	case "tools/list":
 		handleToolsList(w, req)
 	case "tools/call":
@@ -136,6 +138,20 @@ func mcpHandler(w http.ResponseWriter, r *http.Request) {
 		log.Println("Method", req.Method, "not found")
 		sendError(w, req.ID, -32601, "Method not found")
 	}
+}
+
+func handleInitialize(w http.ResponseWriter, req JSONRPCRequest) {
+	result := map[string]any{
+		"protocolVersion": "2024-11-05",
+		"capabilities": map[string]any{
+			"tools": map[string]any{},
+		},
+		"serverInfo": map[string]any{
+			"name":    "moonphase-mcp-server",
+			"version": "1.0.0",
+		},
+	}
+	sendResult(w, req.ID, result)
 }
 
 func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
