@@ -5,7 +5,7 @@
       "type": "http",
       "url": "http://localhost:8181/mcp",
       "headers": {
-        "Authorization": "$MOONPHASE_API_KEY"
+        "X-Api-Token": "$MOONPHASE_API_KEY"
       }
     }
   }
