@@ -137,7 +137,7 @@ func mcpHandler(w http.ResponseWriter, r *http.Request) {
 func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
 	tools := []Tool{
 		{
-			Name:        "moon_phase",
+			Name:        "moonphase",
 			Title:       "Moon Phase Calculator",
 			Description: "Calculate the phase of the moon for a given date and time",
 			InputSchema: InputSchema{
@@ -163,7 +163,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 		return
 	}
 
-	if name != "moon_phase" {
+	if name != "moonphase" {
 		sendError(w, req.ID, -32602, "Unknown tool")
 		return
 	}

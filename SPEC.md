@@ -13,7 +13,7 @@ Create a simple MCP server in Go.
 
 1. The codes serves for learning and demo purposes, so keep it as simple and concise as possible.
 2. The MCP server shall communicate via http.
-3. The MCP server shall calculate the phase of the moon based on a received date and time, or if the date and time is empty, based on the current date and time.
+3. The MCP server shall provide a method "moonphase" that calculates the phase of the moon based on a received date and time, or if the date and time is empty, based on the current date and time.
 4. The MCP server shall answer a tool call with two values: The moon age and the illumination percentage (as an integer between 0 and 100).
 5. The HTTP endpoints shall be secured by an API key. The API key shall be read from the environment.
 
