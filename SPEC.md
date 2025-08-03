@@ -185,3 +185,40 @@ To invoke a tool, clients send a `tools/call` request:
 
 Requests must include an `X-Api-Token` header. The token is set via env var MOONPHASE_API_KEY. 
 
+## MCP configuration files
+
+Some MCP clients use MCP configuration files for adding MCP servers.
+
+### Crush MCP configuration file format
+
+Example
+
+```json
+{
+  "$schema": "https://charm.land/crush.json",
+  "mcp": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/path/to/mcp-server.js"],
+      "env": {
+        "NODE_ENV": "production"
+      }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://example.com/mcp/",
+      "headers": {
+        "Authorization": "$(echo Bearer $EXAMPLE_MCP_TOKEN)"
+      }
+    },
+    "streaming-service": {
+      "type": "sse",
+      "url": "https://example.com/mcp/sse",
+      "headers": {
+        "API-Key": "$(echo $API_KEY)"
+      }
+    }
+  }
+}
+```

@@ -1,10 +1,11 @@
 {
-  "mcpServers": {
+  "$schema": "https://charm.land/crush.json",
+  "mcp": {
     "moonphase": {
-      "command": "mcp-moonphase-server",
-      "args": [],
-      "env": {
-        "MOONPHASE_API_KEY": "$MOONPHASE_API_KEY"
+      "type": "http",
+      "url": "http://localhost:8181/mcp",
+      "headers": {
+        "Authorization": "$MOONPHASE_API_KEY"
       }
     }
   }
