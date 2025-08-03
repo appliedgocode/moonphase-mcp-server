@@ -94,13 +94,8 @@ func calculateMoonPhase(t time.Time) MoonPhase {
 	}
 }
 
-func requireAPIKey(next http.HandlerFunc) http.HandlerFunc {
+func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		apiKey := os.Getenv("MOONPHASE_API_KEY")
-		if apiKey == "" {
-			http.Error(w, "Server configuration error", http.StatusInternalServerError)
-			return
-		}
 
 		providedKey := r.Header.Get("X-Api-Token")
 		if providedKey != apiKey {
@@ -234,7 +229,11 @@ func sendError(w http.ResponseWriter, id any, code int, message string) {
 }
 
 func main() {
-	http.HandleFunc("/mcp", requireAPIKey(mcpHandler))
+	apiKey := os.Getenv("MOONPHASE_API_KEY")
+	if apiKey == "" {
+		log.Fatalln("MOONPHASE_API_KEY not set")
+	}
+	http.HandleFunc("/mcp", requireAPIKey(apiKey, mcpHandler))
 
 	// Return 404 for all other routes
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -245,5 +244,5 @@ func main() {
 
 	port := "8181"
 	log.Printf("MCP server starting on port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Fatalln(http.ListenAndServe(":"+port, nil))
 }
