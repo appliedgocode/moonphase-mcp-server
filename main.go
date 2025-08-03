@@ -109,17 +109,20 @@ func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 
 func mcpHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
+		log.Println("Method not allowed:", r.Method)
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
 	var req JSONRPCRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Println("JSON parse error")
 		sendError(w, nil, -32700, "Parse error")
 		return
 	}
 
 	if req.JSONRPC != "2.0" {
+		log.Println("Invalid Request")
 		sendError(w, req.ID, -32600, "Invalid Request")
 		return
 	}
@@ -130,6 +133,7 @@ func mcpHandler(w http.ResponseWriter, r *http.Request) {
 	case "tools/call":
 		handleToolsCall(w, req)
 	default:
+		log.Println("Method", req.Method, "not found")
 		sendError(w, req.ID, -32601, "Method not found")
 	}
 }
@@ -159,11 +163,13 @@ func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
 func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 	name, ok := req.Params["name"].(string)
 	if !ok {
+		log.Println("Invalid params: missing tool name")
 		sendError(w, req.ID, -32602, "Invalid params: missing tool name")
 		return
 	}
 
 	if name != "moonphase" {
+		log.Println("Unknown tool:", name)
 		sendError(w, req.ID, -32602, "Unknown tool")
 		return
 	}
@@ -175,6 +181,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 		var err error
 		targetTime, err = time.Parse(time.RFC3339, datetimeStr)
 		if err != nil {
+			log.Println("Invalid datetime format:", datetimeStr)
 			sendError(w, req.ID, -32602, "Invalid datetime format, use RFC3339")
 			return
 		}
