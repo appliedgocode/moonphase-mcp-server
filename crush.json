@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "moonphase": {
+      "command": "go",
+      "args": ["run", "main.go"],
+      "env": {
+        "MOONPHASE_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}
