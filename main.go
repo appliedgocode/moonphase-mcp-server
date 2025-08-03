@@ -130,6 +130,8 @@ func mcpHandler(w http.ResponseWriter, r *http.Request) {
 	switch req.Method {
 	case "initialize":
 		handleInitialize(w, req)
+	case "notifications/initialized":
+		handleInitialized(w, req)
 	case "tools/list":
 		handleToolsList(w, req)
 	case "tools/call":
@@ -152,6 +154,10 @@ func handleInitialize(w http.ResponseWriter, req JSONRPCRequest) {
 		},
 	}
 	sendResult(w, req.ID, result)
+}
+
+func handleInitialized(w http.ResponseWriter, req JSONRPCRequest) {
+	log.Println("Client initialized")
 }
 
 func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
