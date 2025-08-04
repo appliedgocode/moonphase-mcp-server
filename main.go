@@ -211,6 +211,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 		targetTime = time.Now()
 	}
 
+	log.Println("Calculating moon phase for", targetTime)
 	moonPhase := calculateMoonPhase(targetTime)
 
 	text := fmt.Sprintf("Moon phase for %s:\nAge: %.2f days\nIllumination: %d%%",
@@ -262,12 +263,15 @@ func main() {
 	if apiKey == "" {
 		log.Fatalln("MOONPHASE_API_KEY not set")
 	}
-	http.HandleFunc("/mcp", requireAPIKey(apiKey, mcpHandler))
+	http.HandleFunc("POST /mcp", requireAPIKey(apiKey, mcpHandler))
 
-	// Return 404 for all other routes
+	// Return 404 for all other routes and verbs
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/mcp" {
 			http.NotFound(w, r)
+		}
+		if r.Method != "POST" {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
 	})
 
