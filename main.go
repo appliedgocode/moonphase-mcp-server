@@ -107,42 +107,67 @@ func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func mcpHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		log.Println("Method not allowed:", r.Method)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
+func mcpResult(id any, result any) JSONRPCResponse {
+	return JSONRPCResponse{
+		JSONRPC: "2.0",
+		ID:      id,
+		Result:  result,
 	}
+}
+
+func mcpError(id any, code int, message string) JSONRPCResponse {
+	return JSONRPCResponse{
+		JSONRPC: "2.0",
+		ID:      id,
+		Error: &JSONRPCError{
+			Code:    code,
+			Message: message,
+		},
+	}
+}
+
+func mcpHandler(w http.ResponseWriter, r *http.Request) {
 
 	var req JSONRPCRequest
+	var response JSONRPCResponse
+
+	w.Header().Set("Content-Type", "application/json")
+
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		log.Println("JSON parse error")
-		sendError(w, nil, -32700, "Parse error")
+		json.NewEncoder(w).Encode(mcpError(nil, -32700, "Parse error"))
 		return
 	}
 
 	if req.JSONRPC != "2.0" {
-		log.Println("Invalid Request")
-		sendError(w, req.ID, -32600, "Invalid Request")
+		log.Println("Invalid JSON-RPC version")
+		json.NewEncoder(w).Encode(mcpError(req.ID, -32600, "Invalid JSON-RPC version"))
 		return
 	}
 
 	switch req.Method {
 	case "initialize":
-		handleInitialize(w, req)
+		log.Println("initialize")
+		response = handleInitialize(req)
 	case "notifications/initialized":
-		handleInitialized(w, req)
+		log.Println("Client initialized")
+		// don't respond to notifications
+		return
 	case "tools/list":
-		handleToolsList(w, req)
+		log.Println("tools/list")
+		response = handleToolsList(req)
 	case "tools/call":
-		handleToolsCall(w, req)
+		log.Println("tools/call")
+		response = handleToolsCall(req)
 	default:
 		log.Println("Method", req.Method, "not found")
-		sendError(w, req.ID, -32601, "Method not found")
+		response = mcpError(req.ID, -32601, "Method not found: "+req.Method)
 	}
+
+	json.NewEncoder(w).Encode(response)
 }
 
-func handleInitialize(w http.ResponseWriter, req JSONRPCRequest) {
+func handleInitialize(req JSONRPCRequest) JSONRPCResponse {
 	result := map[string]any{
 		"protocolVersion": "2024-11-05",
 		"capabilities": map[string]any{
@@ -153,14 +178,10 @@ func handleInitialize(w http.ResponseWriter, req JSONRPCRequest) {
 			"version": "1.0.0",
 		},
 	}
-	sendResult(w, req.ID, result)
+	return mcpResult(req.ID, result)
 }
 
-func handleInitialized(w http.ResponseWriter, req JSONRPCRequest) {
-	log.Println("Client initialized")
-}
-
-func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
+func handleToolsList(req JSONRPCRequest) JSONRPCResponse {
 	tools := []Tool{
 		{
 			Name:        "moonphase",
@@ -179,21 +200,19 @@ func handleToolsList(w http.ResponseWriter, req JSONRPCRequest) {
 	}
 
 	result := ToolsListResult{Tools: tools}
-	sendResult(w, req.ID, result)
+	return mcpResult(req.ID, result)
 }
 
-func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
+func handleToolsCall(req JSONRPCRequest) JSONRPCResponse {
 	name, ok := req.Params["name"].(string)
 	if !ok {
 		log.Println("Invalid params: missing tool name")
-		sendError(w, req.ID, -32602, "Invalid params: missing tool name")
-		return
+		return mcpError(req.ID, -32602, "Invalid params: missing tool name")
 	}
 
 	if name != "moonphase" {
 		log.Println("Unknown tool:", name)
-		sendError(w, req.ID, -32602, "Unknown tool")
-		return
+		return mcpError(req.ID, -32602, "Unknown tool")
 	}
 
 	arguments, _ := req.Params["arguments"].(map[string]any)
@@ -204,8 +223,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 		targetTime, err = time.Parse(time.RFC3339, datetimeStr)
 		if err != nil {
 			log.Println("Invalid datetime format:", datetimeStr)
-			sendError(w, req.ID, -32602, "Invalid datetime format, use RFC3339")
-			return
+			return mcpError(req.ID, -32602, "Invalid datetime format, use RFC3339")
 		}
 	} else {
 		targetTime = time.Now()
@@ -214,7 +232,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 	log.Println("Calculating moon phase for", targetTime)
 	moonPhase := calculateMoonPhase(targetTime)
 
-	text := fmt.Sprintf("Moon phase for %s:\nAge: %.2f days\nIllumination: %d%%",
+	text := fmt.Sprintf("Moon phase for %s:\nAge: %.1f days\nIllumination: %d%%",
 		targetTime.Format("2006-01-02 15:04:05 MST"),
 		moonPhase.Age,
 		moonPhase.Illumination)
@@ -229,33 +247,7 @@ func handleToolsCall(w http.ResponseWriter, req JSONRPCRequest) {
 		IsError: false,
 	}
 
-	sendResult(w, req.ID, result)
-}
-
-func sendResult(w http.ResponseWriter, id any, result any) {
-	response := JSONRPCResponse{
-		JSONRPC: "2.0",
-		ID:      id,
-		Result:  result,
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
-}
-
-func sendError(w http.ResponseWriter, id any, code int, message string) {
-	response := JSONRPCResponse{
-		JSONRPC: "2.0",
-		ID:      id,
-		Error: &JSONRPCError{
-			Code:    code,
-			Message: message,
-		},
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK) // JSON-RPC errors are sent with 200 OK
-	json.NewEncoder(w).Encode(response)
+	return mcpResult(req.ID, result)
 }
 
 func main() {
