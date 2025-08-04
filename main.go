@@ -62,12 +62,7 @@ type Content struct {
 	Text string `json:"text"`
 }
 
-type MoonPhase struct {
-	Age          float64 `json:"age"`
-	Illumination int     `json:"illumination"`
-}
-
-func calculateMoonPhase(t time.Time) MoonPhase {
+func calculateMoonPhase(t time.Time) (age float64, illumination int) {
 	// Known new moon: January 6, 2000, 18:14 UTC
 	knownNewMoon := time.Date(2000, 1, 6, 18, 14, 0, 0, time.UTC)
 
@@ -78,20 +73,17 @@ func calculateMoonPhase(t time.Time) MoonPhase {
 	daysSince := t.Sub(knownNewMoon).Hours() / 24.0
 
 	// Calculate current position in lunar cycle
-	cyclePosition := math.Mod(daysSince, lunarCycle)
-	if cyclePosition < 0 {
-		cyclePosition += lunarCycle
+	age = math.Mod(daysSince, lunarCycle)
+	if age < 0 {
+		age += lunarCycle
 	}
 
 	// Calculate illumination percentage
 	// 0 = new moon, 14.765 = full moon, 29.53 = new moon again
-	phase := (cyclePosition / lunarCycle) * 2 * math.Pi
-	illumination := int(math.Round((1 - math.Cos(phase)) / 2 * 100))
+	phase := (age / lunarCycle) * 2 * math.Pi
+	illumination = int(math.Round((1 - math.Cos(phase)) / 2 * 100))
 
-	return MoonPhase{
-		Age:          cyclePosition,
-		Illumination: illumination,
-	}
+	return age, illumination
 }
 
 func requireAPIKey(apiKey string, next http.HandlerFunc) http.HandlerFunc {
@@ -230,12 +222,12 @@ func handleToolsCall(req JSONRPCRequest) JSONRPCResponse {
 	}
 
 	log.Println("Calculating moon phase for", targetTime)
-	moonPhase := calculateMoonPhase(targetTime)
+	age, illum := calculateMoonPhase(targetTime)
 
 	text := fmt.Sprintf("Moon phase for %s:\nAge: %.1f days\nIllumination: %d%%",
 		targetTime.Format("2006-01-02 15:04:05 MST"),
-		moonPhase.Age,
-		moonPhase.Illumination)
+		age,
+		illum)
 
 	result := ToolCallResult{
 		Content: []Content{
