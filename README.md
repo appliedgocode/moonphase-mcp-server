@@ -2,6 +2,10 @@
 
 A simple MCP (Model Context Protocol) server that calculates moon phases based on date and time.
 
+## About 
+
+This code (and most of this README) was created with the [Crush](https://github.com/charmbracelet/crush) AI coding app, Claude Sonnet 4, and some improvements I took from [Kimi K2](https://novita.ai/models/llm/moonshotai-kimi-k2-instruct)'s version of this project and merged manually into this code. (In a nutshell, I didn't like how Sonnet passed the `http.Response` down to functions that have no business knowing about HTTP stuff, to let them send a resposne. Kimi dedcided to keep HTTP stuff inside the handler and have the "worker" functions only deal with JSONRPC request and response structures. I applied this concept to Sonnet's code in #02a73315d.)
+
 ## Features
 
 - Calculates moon age (days since last new moon)
@@ -12,10 +16,12 @@ A simple MCP (Model Context Protocol) server that calculates moon phases based o
 
 ## Usage
 
-Run the server:
+Run the server (dev mode):
 ```bash
-go run main.go
+go run .
 ```
+
+Then add the server to your favorite AI coding tool. In case of Crush, see the `crush.json` file. 
 
 ### MCP Tool Discovery
 
@@ -49,6 +55,8 @@ Response:
   "id": 1
 }
 ```
+
+(Note: The spec requires that each request carries a unique ID.)
 
 ### Call Tools
 
